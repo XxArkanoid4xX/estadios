@@ -2,6 +2,8 @@
 
 Experiencia interactiva del Estadio Regional Calvo y Bascuñán de Antofagasta. Su objetivo es comparar el ángulo y la distancia a la cancha desde distintas tribunas antes de elegir una localidad.
 
+[Abrir Estadio Regional 3D](https://estadios-ebon.vercel.app/)
+
 ## Qué incluye
 
 - Modelo procedural con pista, cubierta, graderías, cancha y arcos. El visor permite orbitar, acercarse y cambiar a una vista aérea.
@@ -15,7 +17,7 @@ La aplicación usa React, TypeScript, Vite, Three.js y CSS. El inventario, la di
 
 ## Desarrollo
 
-Desde la raíz del repositorio, con Node.js 24 y npm:
+Con Node.js 24 y npm, ejecuta estos comandos desde la raíz del repositorio.
 
 ```sh
 npm ci
@@ -24,7 +26,7 @@ npm run dev
 
 `npm test` verifica el inventario y la cámara. `npm run build` comprueba los tipos y genera el sitio estático en `dist`. `npm run preview` sirve esa compilación para revisión.
 
-Vercel utiliza el preset de Vite, la raíz del repositorio y los comandos de `vercel.json`. Los materiales, las geometrías y las fuentes se generan o se sirven junto con la aplicación. La versión de demostración funciona sin variables de entorno.
+Vercel publica desde la rama `main` con el preset de Vite, la raíz del repositorio y los comandos de `vercel.json`. Los materiales, las geometrías y las fuentes se generan o se sirven junto con la aplicación. La versión de demostración funciona sin variables de entorno.
 
 ## Estudio de la referencia
 

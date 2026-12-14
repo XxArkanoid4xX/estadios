@@ -14,7 +14,7 @@ export function radius(row: number) {
   return inner + (row - 0.5) * step
 }
 
-// x points east, z south. Coordinates over straight and curved sections have a common tangent.
+// Axes follow the stadium footprint: +x toward Andes and +z toward the south stand.
 export function location(id: Sector, t: number, r: number, y: number) {
   const sign = id === 'andes' || id === 'sur' ? 1 : -1
   if (side(id)) {

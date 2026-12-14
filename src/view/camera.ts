@@ -10,6 +10,7 @@ export interface View {
   inside: boolean
   fullRoof: boolean
   aerial: boolean
+  navigation?: boolean
 }
 export const initial: View = { block: 1, row: 1, inside: false, fullRoof: false, aerial: false }
 export const homeYaw = 1.22
@@ -55,14 +56,16 @@ export class Rig {
     this.calculate()
     this.from.copy(this.camera)
     this.start = performance.now()
-    this.duration = this.from.position.lengthSq() === 0 || (view === prev && !reset) ||
+    this.duration =
+      this.from.position.lengthSq() === 0 ||
+      (view === prev && !reset) ||
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      ? 0
-      : prev.inside !== view.inside
-        ? 850
-        : prev.sector !== view.sector
-          ? 700
-          : 460
+        ? 0
+        : prev.inside !== view.inside
+          ? 850
+          : prev.sector !== view.sector
+            ? 700
+            : 460
   }
   resize(w: number, h: number) {
     this.width = w
@@ -127,7 +130,8 @@ export class Rig {
         (171 + 82 * endOn) * Math.sin(tilt) + 48 * Math.cos(tilt) + 25,
         146,
       )
-      const distance = fit / (2 * Math.tan((Math.PI * dest.fov) / 360)) / zoom
+      const distance =
+        (fit * (this.view.navigation ? 1.28 : 1)) / (2 * Math.tan((Math.PI * dest.fov) / 360)) / zoom
       dest.position.setFromSphericalCoords(distance, Math.PI / 2 - tilt, yaw)
       dest.position.y += 1
       dest.lookAt(0, 1, 0)

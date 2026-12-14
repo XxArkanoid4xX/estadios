@@ -4,27 +4,28 @@ import { shell } from './shell'
 import { stand } from './stands'
 import { makeChairs } from './seats'
 import { sectorIds, type Inventory, type Sector, type Seat } from '../data/inventory'
+import { stadiumLighting } from './floodlights'
+import { buildCirculation } from './circulation'
 
 export function buildStadium(scene: T.Scene, inventory: Inventory) {
-  const { group, bays } = shell()
-  scene.add(group, field())
+  const { group, bays, structure, lenses } = shell()
+  const circulation = buildCirculation()
+  scene.add(group, field(), circulation)
   const stands = sectorIds.map((id) => {
     const structure = stand(id),
       chairs = makeChairs(id, inventory[id])
     scene.add(structure, chairs.mesh)
     return { id, structure, chairs }
   })
-  const hemi = new T.HemisphereLight(0xf5fbff, 0x849aca, 1.85)
-  const sun = new T.DirectionalLight(0xfff5e6, 2.08)
-  sun.position.set(90, 155, -72)
-  sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -139, right: 139, bottom: -139, top: 139, far: 400 })
-  const resolution = matchMedia('(max-width: 760px)').matches ? 1024 : 2048
-  sun.shadow.mapSize.set(resolution, resolution)
-  sun.shadow.normalBias = 0.12
-  sun.shadow.bias = -0.00018
-  sun.shadow.radius = 3
-  scene.add(sun, hemi)
+  const lighting = stadiumLighting(scene)
+  const occluders = [
+    structure,
+    ...bays.map(({ part }) => part),
+    ...stands.flatMap(({ structure }) =>
+      structure.children.filter((obj) => obj instanceof T.Mesh && obj.castShadow),
+    ),
+  ]
+  scene.updateMatrixWorld(true)
   const ray = new T.Raycaster()
   function pick(camera: T.Camera, ndc: T.Vector2, active?: Sector) {
     ray.setFromCamera(ndc, camera)
@@ -43,7 +44,7 @@ export function buildStadium(scene: T.Scene, inventory: Inventory) {
     stands.forEach(({ chairs }) => chairs.mark(active, chosen, hover, hot))
   }
   function dispose() {
-    sun.shadow.dispose()
+    lighting.dispose()
     scene.traverse((obj) => {
       if (obj instanceof T.InstancedMesh) obj.dispose()
       if (obj instanceof T.Mesh) {
@@ -53,5 +54,5 @@ export function buildStadium(scene: T.Scene, inventory: Inventory) {
       }
     })
   }
-  return { pick, color, bays, dispose }
+  return { pick, color, bays, lighting, lenses, occluders, circulation, dispose }
 }

@@ -4,6 +4,30 @@ Experiencia interactiva del Estadio Regional Calvo y Bascuñán de Antofagasta. 
 
 [Abrir Estadio Regional 3D](https://estadios-ebon.vercel.app/)
 
+## Luz y recorrido
+
+En **Luz y sombras** se puede cambiar la fecha y hora, avanzar en pasos de 15 minutos, volver al momento actual y consultar el amanecer, el atardecer, el azimut y la altitud. Activa la simulación natural para proyectar las sombras en el modelo. Si hay una localidad elegida, el panel estima su exposición directa. La pestaña **Luz artificial** ofrece modo automático, encendido y apagado manuales, intensidad y umbral de activación. El simulador abre inicialmente con la vista habitual y las 14:00 del día local como referencia.
+
+**Cómo llegar a mi asiento** muestra cuatro puntos de partida. Con una localidad seleccionada, se puede trazar el camino, cambiar el ingreso, seguir cada tramo con la cámara o volver a la vista anterior. Los cambios de luz y la navegación conservan la localidad de la sesión.
+
+### Iluminación y precisión
+
+- [SunCalc](https://github.com/mourner/suncalc) calcula el sol para 23,67014° S y 70,40460° O. La fecha y hora civil se convierten a un instante mediante Temporal e IANA `America/Santiago`. En una hora omitida por cambio de horario se muestra la hora efectiva. Al recorrer una hora repetida se conserva el desfase que corresponde.
+- El azimut informado se mide desde el norte verdadero. Para orientar la luz en el modelo se aplica un giro de unos 25° al este, estimado para el extremo norte de la cancha en la [vista satelital de Esri](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-70.4065,-23.6718,-70.4026,-23.6685&bboxSR=4326&imageSR=3857&size=970,900&format=jpg&f=image).
+- La luz direccional usa mapas de sombras con resolución reducida en pantallas pequeñas. Las cubiertas, fachadas, graderías y otras estructuras simplificadas ocultan la luz. El recorte visual de la cubierta conserva su sombra mientras la simulación está activa. Cinco rayos alrededor de la posición de los ojos estiman sol, sombra o exposición parcial. El porcentaje es un índice de luz directa bajo cielo despejado. La nubosidad, la radiación UV, las reflexiones y los obstáculos menores quedan fuera del cálculo.
+- Las cuatro torres se representan en ubicaciones aproximadas. Los proyectores aportan luz a la cancha y un relleno a las tribunas. Dos torres opuestas proyectan sombras. El modo automático sube gradualmente la potencia a medida que el sol cae por debajo del umbral seleccionado. Es una representación visual del recinto. [Fotografías de referencia](https://stadiumdb.com/stadiums/chi/estadio_regional_antofagasta)
+
+### Ingresos y circulación
+
+| Punto en la maqueta | Referencia disponible |
+| --- | --- |
+| O · Frente Av. Angamos | El frente poniente está documentado. El punto de ingreso es una aproximación. |
+| E · Frente Galleguillos Lorca | El frente oriente está documentado. El punto de ingreso es una aproximación. |
+| N · Explanada norte | La explanada está documentada. Se estima el enlace con la circulación perimetral. |
+| S · Acceso sur | El acceso está documentado. Se estima su ubicación en el modelo. |
+
+Dijkstra busca en una red conectada de explanada, puertas, escaleras, pasillos, filas y butacas. Las escaleras y los pasillos visibles en el modo de ruta comparten coordenadas con la red. El botón **Buscar sin escaleras** excluye esos tramos. La maqueta no dispone de una ruta continua sin peldaños hasta las localidades. Para validar entradas habilitadas, rampas, distancias, relieve, anchos y restricciones por evento hacen falta planos y confirmación de la administración. El trazado es orientativo para la exploración 3D. [Contrato municipal con la descripción del perímetro](https://www.camara.cl/verDoc.aspx?prmID=67049&prmNUMERO=2075&prmRTE=68&prmTIPO=OFICIOFISCALIZACIONRESPUESTA#page=3) · [Remodelación y paseo perimetral](https://arquitectura.mop.gob.cl/gobierno-inspecciona-avances-de-la-remodelacion-del-estadio-regional-de-antofagasta/)
+
 ## Qué incluye
 
 - Modelo procedural con pista, cubierta, graderías, cancha y arcos. El visor permite orbitar, acercarse y cambiar a una vista aérea.
@@ -70,3 +94,5 @@ Se eligió React con Vite y TypeScript porque es una única experiencia estátic
 4. Continúa y confirma. Al volver, la tarjeta del sector debe recordar el número y la fila. «Ver mi asiento» regresa a esa posición. Recargar la página reinicia la simulación.
 
 Las pruebas de Node comprueban identificadores, posiciones, ejes, disponibilidad, altura de la vista y viaje de cámara en dos tamaños. Para evaluar la fluidez en producción hace falta medirla en los dispositivos previstos, en especial móviles con GPU de gama baja.
+
+Las pruebas nuevas cubren desfases estivales e invernales, horas omitidas y repetidas, ángulos solares, encendido según altura solar, oclusión individual y rutas desde cada sector. Ejecuta `npm test` para las pruebas unitarias. Para el recorrido automatizado en navegador, ejecuta `npx playwright install chromium --only-shell`, sirve la compilación con `npm run preview -- --port 4175` y usa `npm run test:browser`. También puedes pasar la URL publicada a `npm run test:browser -- https://estadios-ebon.vercel.app/`. Las capturas de pruebas se guardan en `test-results/`.

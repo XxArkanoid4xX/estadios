@@ -2,6 +2,7 @@ import * as T from 'three'
 import { sectors, type Sector } from '../data/inventory'
 import { at, floor, inner, step, rise, side, location } from './layout'
 import { Batch, label } from './geometry'
+import { portalHalfWidth, portalT } from '../navigation/entrances'
 
 export function stand(id: Sector) {
   const { rows, blocks } = sectors[id],
@@ -27,8 +28,16 @@ export function stand(id: Sector) {
     const r = inner + step * rows,
       y = floor(rows + 1)
     band(t, u, r, y, r + 1.6, y, '#64768c')
-    band(t, u, r + 1.6, y, r + 1.6, 0, '#364050')
-    band(t, u, r + 1.35, y, r + 1.35, y + 1.2, '#183765')
+    const opening = portalT(id)
+    const wallSpans = [
+      [t, Math.min(u, opening - portalHalfWidth)],
+      [Math.max(t, opening + portalHalfWidth), u],
+    ]
+    for (const [a, b] of wallSpans)
+      if (b > a) {
+        band(a, b, r + 1.6, y, r + 1.6, 0, '#364050')
+        band(a, b, r + 1.35, y, r + 1.35, y + 1.2, '#183765')
+      }
     for (const h of [1.86, 2.32])
       rails.beam(at(id, t, inner - 0.18, h), at(id, u, inner - 0.18, h), 0.037, '#8796a1')
     rails.beam(at(id, t, inner - 0.18, 1.4), at(id, t, inner - 0.18, 2.32), 0.042, '#b0c0d2')
@@ -70,16 +79,22 @@ export function stand(id: Sector) {
   }
   const main = batch.mesh()
   main.receiveShadow = true
-  group.add(main, rails.mesh())
+  main.castShadow = true
+  const handrails = rails.mesh()
+  handrails.castShadow = true
+  group.add(main, handrails)
   if (id === 'pacifico') {
     const booth = new Batch()
-    booth.box([-77.5, 18.7, 0], 6.4, 3.9, 42, '#152637')
-    booth.box([-74.22, 18.7, 0], 0.2, 2.9, 41.7, '#44749b')
-    booth.box([-77.15, 20.7, 0], 7.2, 0.26, 42.6, '#cad9df')
-    for (let z = -20; z <= 20; z += 2) booth.box([-74.08, 18.7, z], 0.14, 3, 0.095, '#142230')
+    booth.box([-72.7, 18.7, 0], 6.4, 3.9, 42, '#152637')
+    booth.box([-69.42, 18.7, 0], 0.2, 2.9, 41.7, '#44749b')
+    booth.box([-72.35, 20.7, 0], 7.2, 0.26, 42.6, '#cad9df')
+    for (let z = -20; z <= 20; z += 2) booth.box([-69.28, 18.7, z], 0.14, 3, 0.095, '#142230')
+    const cabins = booth.mesh()
+    cabins.castShadow = true
+    cabins.receiveShadow = true
     group.add(
-      booth.mesh(),
-      label('CALVO  Y  BASCUÑÁN    •    ANTOFAGASTA', 34, 1.25, [-74.07, 16.95, 0], Math.PI / 2),
+      cabins,
+      label('CALVO  Y  BASCUÑÁN    •    ANTOFAGASTA', 34, 1.25, [-69.27, 16.95, 0], Math.PI / 2),
     )
   }
   return group

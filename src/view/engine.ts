@@ -9,9 +9,9 @@ import { pitchBearing, type SunReading } from '../solar/position'
 import { entranceMarkers } from '../navigation/entrances'
 import { routeVisual } from '../navigation/visual'
 import { pointAlong, type SeatRoute } from '../navigation/route'
-import type { Point } from '../model/layout'
+import { seatPosition, type Point } from '../model/layout'
 export type Engine = ReturnType<typeof createEngine>
-export type Actions = { choose: (id: Sector) => void; select: (seat: Seat) => void }
+export type Actions = { choose: (id: Sector) => void; select: (seat: Seat) => void; ready: () => void }
 export function createEngine(host: HTMLElement, inventory: Inventory, actions: Actions) {
   const canvas = host.querySelector('canvas')!
   const labels = sectorIds.map((id) => host.querySelector<HTMLElement>('[data-sector="' + id + '"]')!)
@@ -34,6 +34,13 @@ export function createEngine(host: HTMLElement, inventory: Inventory, actions: A
   scene.add(land)
   const routeDrawing = routeVisual()
   scene.add(routeDrawing.group)
+  const locator = new T.Mesh(
+    new T.RingGeometry(0.41, 0.5, 28),
+    new T.MeshBasicMaterial({ color: '#ffc655', side: T.DoubleSide }),
+  )
+  locator.rotation.x = -Math.PI / 2
+  locator.visible = false
+  scene.add(locator)
   const markers = entranceMarkers().map(({ key, point }) => ({
     point,
     element: host.querySelector<HTMLElement>('[data-entrance="' + key + '"]')!,
@@ -43,7 +50,8 @@ export function createEngine(host: HTMLElement, inventory: Inventory, actions: A
   let travel: { points: Point[]; length: number; start: number; duration: number } | undefined
   let lightingUpdate: { sun: SunReading; enabled: boolean; power: number } | undefined
   const fog = new T.FogExp2(0xdceeff, 0.0014)
-  let raf = 0
+  let raf = 0,
+    rendered = false
   const eyeDir = new T.Vector3()
   function draw(time: number) {
     raf = 0
@@ -129,6 +137,10 @@ export function createEngine(host: HTMLElement, inventory: Inventory, actions: A
     compass.style.transform = 'rotate(' + heading + 'rad)'
     compass.querySelector('b')!.style.transform = 'rotate(' + -heading + 'rad)'
     renderer.render(scene, rig.camera)
+    if (!rendered) {
+      rendered = true
+      actions.ready()
+    }
     if (moving || travelling) invalidate()
   }
   function invalidate() {
@@ -215,6 +227,11 @@ export function createEngine(host: HTMLElement, inventory: Inventory, actions: A
     update(view: View) {
       hover = hot = undefined
       tip.hidden = true
+      locator.visible = !!(view.focused && view.sector && !view.inside && view.seat)
+      if (locator.visible && view.seat) {
+        const point = seatPosition(view.seat)
+        locator.position.set(point.x, point.y + 0.04, point.z)
+      }
       rig.set(view)
       model.color(view.inside ? undefined : view.sector, view.seat)
       invalidate()

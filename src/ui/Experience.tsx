@@ -1,8 +1,19 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, CircleHelp, Compass, LocateFixed, MapPin, Moon, Route, Sun, X } from './icons'
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleHelp,
+  Compass,
+  LocateFixed,
+  MapPin,
+  Moon,
+  Route,
+  Sun,
+  X,
+} from './icons'
 import { sectors, type Seat, type Sector } from '../data/inventory'
 import { entranceMarkers, entrances } from '../navigation/entrances'
-import { findRoute, type SeatRoute } from '../navigation/route'
+import { rankEntrances, type SeatRoute } from '../navigation/route'
 import { exposureNames, type Exposure } from '../solar/exposure'
 import {
   clockLabel,
@@ -14,7 +25,7 @@ import {
   zone,
 } from '../solar/position'
 
-export type Panel = 'light' | 'route'
+export type Panel = 'finder' | 'light' | 'route'
 export type LightSettings = {
   clock: WallClock
   enabled: boolean
@@ -36,17 +47,29 @@ const destination = (seat: Seat) =>
 export function Tools({ panel, select }: { panel?: Panel; select: (p?: Panel) => void }) {
   return (
     <nav className="experience-tools" aria-label="Experiencia del estadio">
-      <button aria-pressed={!panel} onClick={() => select()}>
+      <button aria-label="Explorar estadio" aria-pressed={!panel} onClick={() => select()}>
         <Compass size={17} />
-        Explorar estadio
+        <span>
+          Explorar<span className="tool-wide"> estadio</span>
+        </span>
+      </button>
+      <button className="finder-tool" aria-pressed={panel === 'finder'} onClick={() => select('finder')}>
+        <LocateFixed size={17} />
+        Encuentra tu asiento
       </button>
       <button aria-pressed={panel === 'light'} onClick={() => select('light')}>
         <Sun size={17} />
         Luz y sombras
       </button>
-      <button aria-pressed={panel === 'route'} onClick={() => select('route')}>
+      <button
+        aria-label="Cómo llegar a mi asiento"
+        aria-pressed={panel === 'route'}
+        onClick={() => select('route')}
+      >
         <Route size={17} />
-        Cómo llegar a mi asiento
+        <span>
+          Cómo llegar<span className="tool-wide"> a mi asiento</span>
+        </span>
       </button>
     </nav>
   )
@@ -64,7 +87,13 @@ export function Sidebar({
   return (
     <aside
       className="experience-panel"
-      aria-label={kind === 'light' ? 'Luz y sombras' : 'Cómo llegar a mi asiento'}
+      aria-label={
+        kind === 'light'
+          ? 'Luz y sombras'
+          : kind === 'finder'
+            ? 'Encuentra tu asiento'
+            : 'Cómo llegar a mi asiento'
+      }
     >
       <button className="experience-close" type="button" aria-label="Cerrar panel" onClick={close}>
         <X size={19} />
@@ -291,20 +320,20 @@ export function RoutePanel({
   setEntry,
   onRoute,
   onFollow,
+  autoStart,
 }: {
   seat?: Seat
   entry: Sector
   setEntry: (e: Sector) => void
   onRoute: (plan?: SeatRoute) => void
   onFollow: (step?: SeatRoute['steps'][number]) => void
+  autoStart: boolean
 }) {
   const [avoid, setAvoid] = useState(false)
-  const [generated, setGenerated] = useState(false)
+  const [generated, setGenerated] = useState(autoStart)
   const [playback, setPlayback] = useState<{ route: SeatRoute; index: number }>()
-  const route = useMemo(
-    () => (generated && seat ? findRoute(entry, seat, avoid) : undefined),
-    [avoid, entry, generated, seat],
-  )
+  const ranked = useMemo(() => (seat ? rankEntrances(seat, avoid) : []), [seat, avoid])
+  const route = generated ? ranked.find((option) => option.entry === entry)?.route : undefined
   const active = playback?.route === route ? playback?.index : undefined
   useEffect(() => {
     onRoute(route)
@@ -335,7 +364,7 @@ export function RoutePanel({
         </p>
       ) : (
         <p className="panel-note">
-          Selecciona una butaca en Explorar estadio. Aquí puedes ubicar los accesos.
+          Localiza una butaca con el buscador o selecciónala en el estadio para trazar el recorrido.
         </p>
       )}
       <label className="field-control">
@@ -350,6 +379,7 @@ export function RoutePanel({
           {markerData.map((e) => (
             <option value={e.key} key={e.key}>
               {e.id} · {e.name}
+              {e.key === ranked[0]?.entry ? ' · Recomendado' : ''}
             </option>
           ))}
         </select>

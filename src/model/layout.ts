@@ -7,6 +7,10 @@ export const straight = 42,
 const bend = 0.35
 const arc = Math.PI - 2 * bend
 export const side = (id: Sector) => id === 'pacifico' || id === 'andes'
+export const aisleHalf = 0.057
+export const portalOffset = 0.146
+export const portalHalf = 0.082
+export const chairWidth = 0.42
 export function floor(row: number) {
   return 1.55 + (row - 1) * rise
 }

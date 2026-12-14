@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { hash, sectors, type Sector, type Seat } from '../data/inventory'
-import { seatPosition, seatT } from './layout'
+import { chairWidth, seatPosition, seatT } from './layout'
 import { Batch } from './geometry'
 
-function chair() {
+export function chairGeometry() {
   const b = new Batch()
   const white = '#ffffff'
   // Folded shell with bevelled upper corners and a recessed lower edge
@@ -27,8 +27,8 @@ function chair() {
       '#b3c4d9',
     )
   }
-  b.quad([-0.09, 0.03, 0.08], [0.09, 0.03, 0.08], [0.09, 0.42, 0.08], [-0.09, 0.42, 0.08], '#344761')
-  return b.geometry()
+  b.box([0, 0.195, 0.08], 0.18, 0.39, 0.08, '#344761')
+  return b.geometry().scale(chairWidth / 0.46, 1, 1)
 }
 function paint(s: Seat) {
   const y = s.row / sectors[s.sector].rows
@@ -47,10 +47,10 @@ function paint(s: Seat) {
   return v > 0.48 ? '#1052ad' : '#1572c8'
 }
 
-export function makeChairs(id: Sector, rows: Seat[][]) {
+export function makeChairs(id: Sector, rows: Seat[][], geometry: T.BufferGeometry) {
   const seats = rows.flat()
   const mesh = new T.InstancedMesh(
-    chair(),
+    geometry,
     new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
     seats.length,
   )
@@ -69,26 +69,32 @@ export function makeChairs(id: Sector, rows: Seat[][]) {
   const hotColor = new T.Color('#ffffff'),
     available = new T.Color('#18d3ff')
   const glowing = original.map((c) => c.clone().lerp(new T.Color('#22ceff'), 0.58))
-  let previous = ''
+  const indices = new Map(seats.map((seat, i) => [seat.id, i]))
+  let previous: { mode: string; selected?: number; pointed?: number } | undefined
   function mark(active?: Sector, chosen?: Seat, hover?: Sector, hot?: Seat) {
-    const key = active === id ? 'active' + chosen?.id + hot?.id : hover === id ? 'hover' : 'normal'
-    if (previous === key) return
-    previous = key
-    seats.forEach((s, i) => {
-      const c =
-        active === id
-          ? s.id === chosen?.id
-            ? selectedColor
-            : s.available
-              ? s === hot
-                ? hotColor
-                : available
-              : unavailable
-          : hover === id
-            ? glowing[i]
-            : original[i]
-      mesh.setColorAt(i, c)
-    })
+    const mode = active === id ? 'active' : hover === id ? 'hover' : 'normal'
+    const selected = chosen?.sector === id ? indices.get(chosen.id) : undefined
+    const pointed = mode === 'active' && hot ? indices.get(hot.id) : undefined
+    function paintIndex(i: number) {
+      if (i === selected) mesh.setColorAt(i, selectedColor)
+      else if (mode === 'active')
+        mesh.setColorAt(i, seats[i].available ? (i === pointed ? hotColor : available) : unavailable)
+      else mesh.setColorAt(i, mode === 'hover' ? glowing[i] : original[i])
+    }
+    if (previous?.mode !== mode) {
+      mesh.instanceColor?.clearUpdateRanges()
+      seats.forEach((_, i) => paintIndex(i))
+      mesh.instanceColor!.addUpdateRange(0, seats.length * 3)
+    } else {
+      if (previous.selected === selected && previous.pointed === pointed) return
+      const changed = new Set([previous.selected, previous.pointed, selected, pointed])
+      for (const index of changed) {
+        if (index === undefined) continue
+        paintIndex(index)
+        mesh.instanceColor!.addUpdateRange(index * 3, 3)
+      }
+    }
+    previous = { mode, selected, pointed }
     mesh.instanceColor!.needsUpdate = true
   }
   mark()

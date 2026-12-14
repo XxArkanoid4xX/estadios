@@ -32,7 +32,13 @@ async function check(browser, mobile) {
     assert.equal((await page.goto(base)).status(), 200)
     await page.locator('[data-sector="pacifico"]').waitFor()
     assert.equal(await view.evaluate((el) => !!el.getContext('webgl2')), true)
+    await page.locator('.loading').waitFor({ state: 'hidden' })
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    if (!mobile) await page.screenshot({ path: 'test-results/regional-exterior.png' })
     await press(button('Vista aérea'))
+    if (!mobile) await page.screenshot({ path: 'test-results/regional-aerea.png' })
     await press(button('Vista 3D'))
     await press(button('Acercar'))
     await press(button('Restablecer vista'))
@@ -148,14 +154,72 @@ async function check(browser, mobile) {
     await press(finish)
     await press(page.locator('.sectorCard').filter({ hasText: 'Tribuna Andes' }))
     await page.locator('.picker').getByText('Tribuna Andes', { exact: true }).waitFor()
+
+    await press(button('Encuentra tu asiento'))
+    const finder = page.getByRole('complementary', { name: 'Encuentra tu asiento' })
+    const find = finder.getByRole('button', { name: 'Localizar asiento' })
+    const code = finder.getByLabel('O ingresa el código de la localidad')
+    await code.fill('N-99-999')
+    await press(find)
+    await finder.getByRole('alert').waitFor()
+    await code.fill('n-2-')
+    assert.ok(await finder.locator('datalist').last().locator('option').count())
+    await code.fill('  Galería Norte fila 02 asiento 015 ')
+    await code.press('Enter')
+    await finder.getByText(/Fila 2 · Asiento 15 · N-2-15/).waitFor()
+    await page.getByText('Ubicación de tu asiento', { exact: true }).waitFor()
+    if (!mobile) await page.screenshot({ path: 'test-results/regional-butaca-localizada.png' })
+    const located = await pixelHash()
+    await press(finder.getByRole('button', { name: 'Ver desde mi asiento' }))
+    await compareVisual(located)
+    const north = await pixelHash()
+    if (!mobile) await page.screenshot({ path: 'test-results/regional-interior-norte.png' })
+    await finder.getByLabel('Sector').selectOption('sur')
+    await finder.getByLabel('Fila', { exact: true }).fill('2')
+    await finder.getByLabel('Asiento', { exact: true }).fill('15')
+    await press(find)
+    await finder.getByText(/S-2-15/).waitFor()
+    await press(finder.getByRole('button', { name: 'Ver desde mi asiento' }))
+    await compareVisual(north)
+    await page.screenshot({
+      path: 'test-results/regional-interior-sur' + (mobile ? '-movil' : '') + '.png',
+    })
+    await press(finder.getByRole('button', { name: 'Cómo llegar a mi asiento' }))
+    await page.locator('.navigation-results').waitFor()
+    assert.equal(await page.getByLabel('Punto de partida').inputValue(), 'sur')
+    assert.match(await page.locator('.route-destination').innerText(), /Fila 2 · Asiento 15/)
+    await press(button('Encuentra tu asiento'))
+    await finder.getByText(/S-2-15/).waitFor()
+    await press(finder.getByRole('button', { name: 'Vista general del asiento' }))
+    await button('Vista aérea').waitFor()
+    await finder.getByText(/S-2-15/).waitFor()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
     assert.deepEqual(errors, [])
     console.log(
       (mobile ? '390 × 844, táctil' : '1440 × 900, escritorio') +
-        ': iluminación, sombras, ruta y selección verificadas.',
+        ': iluminación, sombras, ruta, buscador y perspectiva verificadas.',
     )
   } finally {
     await context.close()
+  }
+}
+
+async function tablet(browser) {
+  const page = await browser.newPage({ viewport: { width: 768, height: 1024 }, hasTouch: true })
+  try {
+    assert.equal((await page.goto(base)).status(), 200)
+    await page.locator('.loading').waitFor({ state: 'hidden' })
+    await page.getByRole('button', { name: 'Encuentra tu asiento', exact: true }).tap()
+    const panel = page.getByRole('complementary')
+    await panel.getByLabel('O ingresa el código de la localidad').fill('A-4-40')
+    await panel.getByRole('button', { name: 'Localizar asiento' }).tap()
+    await panel.getByText(/A-4-40/).waitFor()
+    assert.ok((await page.locator('canvas').boundingBox()).height > 400)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+    await page.screenshot({ path: 'test-results/regional-buscador-tablet.png' })
+    console.log('768 × 1024, tablet táctil: buscador y espacio del visor verificados.')
+  } finally {
+    await page.close()
   }
 }
 
@@ -168,6 +232,7 @@ async function run() {
   try {
     await check(browser, false)
     await check(browser, true)
+    await tablet(browser)
   } finally {
     await browser.close()
   }

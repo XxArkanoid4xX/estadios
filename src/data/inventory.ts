@@ -83,12 +83,21 @@ export interface Ticketing {
   load(): Promise<Inventory>
   confirm(id: string): Promise<void>
 }
+let simulatedInventory: Inventory | undefined
+function inventoryForDemo() {
+  return (simulatedInventory ??= makeInventory())
+}
 export const demo: Ticketing = {
   async load() {
-    return makeInventory()
+    return inventoryForDemo()
   },
   async confirm(id) {
-    if (!id) throw new Error('Selecciona una localidad.')
+    const [code, row] = id.split('-')
+    const sector = sectorIds.find((key) => sectors[key].code === code)
+    const available =
+      sector &&
+      inventoryForDemo()[sector][Number(row) - 1]?.some((seat) => seat.id === id && seat.available)
+    if (!available) throw new Error('La localidad no está disponible.')
     // Demo only. A live provider must check inventory and price on its server.
   },
 }

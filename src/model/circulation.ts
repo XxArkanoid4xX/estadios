@@ -8,6 +8,7 @@ import {
   plazaRadius,
   portalLevel,
   portalT,
+  shellRadius,
 } from '../navigation/entrances'
 import { Batch } from './geometry'
 
@@ -75,21 +76,30 @@ export function buildCirculation() {
     for (let i = 0; i < 64; i++) {
       const t = i / 64,
         u = (i + 1) / 64
+      const innerT = shellRadius(sector, t) - 0.75,
+        innerU = shellRadius(sector, u) - 0.75
+      plaza.quad(
+        at(sector, t, innerT, plazaHeight - 0.02),
+        at(sector, u, innerU, plazaHeight - 0.02),
+        at(sector, u, plazaRadius - 4, plazaHeight - 0.02),
+        at(sector, t, plazaRadius - 4, plazaHeight - 0.02),
+        i % 3 === 0 ? '#686e74' : '#6b7177',
+      )
       plaza.quad(
         at(sector, t, plazaRadius - 4, plazaHeight),
         at(sector, u, plazaRadius - 4, plazaHeight),
         at(sector, u, plazaRadius + 3.4, plazaHeight),
         at(sector, t, plazaRadius + 3.4, plazaHeight),
-        i % 4 === 0 ? '#455468' : '#4e5d70',
+        i % 4 === 0 ? '#858c94' : '#898f95',
       )
     }
     const t = portalT(sector)
     plaza.quad(
-      at(sector, t - 0.024, plazaRadius - 4, plazaHeight),
-      at(sector, t + 0.024, plazaRadius - 4, plazaHeight),
+      at(sector, t - 0.024, plazaRadius + 3.4, plazaHeight),
+      at(sector, t + 0.024, plazaRadius + 3.4, plazaHeight),
       at(sector, t + 0.024, plazaRadius + 6.2, plazaHeight),
       at(sector, t - 0.024, plazaRadius + 6.2, plazaHeight),
-      '#53667b',
+      '#898f95',
     )
     entranceStructure(sector, concrete, rails)
   }
@@ -98,7 +108,7 @@ export function buildCirculation() {
   platform.castShadow = true
   platform.receiveShadow = true
   floor.receiveShadow = true
-  group.add(platform, rails.mesh(), floor)
+  group.add(platform, rails.mesh())
   group.visible = false
-  return group
+  return { steps: group, plaza: floor }
 }

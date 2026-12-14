@@ -129,8 +129,7 @@ function instruction(edge: Edge, entry: Sector, seat: Seat) {
   return 'Continúa por el paseo perimetral hacia ' + sectors[seat.sector].name + '.'
 }
 
-export function findRoute(entry: Sector, seat: Seat, avoidStairs = false) {
-  const net = routeGraph(seat)
+export function findRoute(entry: Sector, seat: Seat, avoidStairs = false, net = routeGraph(seat)) {
   const edges = shortestPath(net, entry + ':entry', 'destination', avoidStairs)
   if (!edges) return
   // Merge repeated consecutive passages into a single instruction and camera segment.
@@ -153,6 +152,16 @@ export function findRoute(entry: Sector, seat: Seat, avoidStairs = false) {
   return { steps, points, length: lengthOf(points) }
 }
 export type SeatRoute = NonNullable<ReturnType<typeof findRoute>>
+export function rankEntrances(seat: Seat, avoidStairs = false) {
+  const net = routeGraph(seat)
+  return sectorIds
+    .flatMap((entry) => {
+      const route = findRoute(entry, seat, avoidStairs, net)
+      return route ? [{ entry, route }] : []
+    })
+    .sort((a, b) => a.route.length - b.route.length)
+}
+
 export function pointAlong(points: Point[], offset: number): Point {
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],

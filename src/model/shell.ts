@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, label } from './geometry'
+import { Batch } from './geometry'
 import { at, type Point, side } from './layout'
 import { hash, sectorIds, type Sector } from '../data/inventory'
 import { entrances, shellRadius } from '../navigation/entrances'
@@ -87,7 +87,7 @@ export function shell() {
             w = (j + 1) / 6,
             d = k / 5,
             e = (k + 1) / 5
-          roof.quad(edge(v, d), edge(w, d), edge(w, e), edge(v, e), j < 3 ? '#cdd6e1' : '#f6f6f4')
+          roof.quad(edge(v, d), edge(w, d), edge(w, e), edge(v, e), j < 3 ? '#cec9bc' : '#f0eadc')
           if (j === 3) roof.beam(edge(v, d), edge(v, e), 0.056, '#9faebc')
           if (k === 0) roof.beam(edge(v, d), edge(w, d), 0.11, steel)
           if (k === 4) roof.beam(edge(v, e), edge(w, e), 0.092, steel)
@@ -139,9 +139,10 @@ export function shell() {
     const yaw = Math.atan2(X, Z)
     solid.beam([X, 0, Z], [X, 39, Z], 0.63, '#ced6df', 8)
     solid.box([X, 40, Z], 9.9, 4.9, 0.68, '#344a67', yaw)
-    for (let j = -4; j <= 4; j++)
-      for (let k = 0; k < 4; k++) {
-        const dx = j * 1.07
+    const lampRows = [7, 8, 8, 8]
+    for (const [k, count] of lampRows.entries())
+      for (let j = 0; j < count; j++) {
+        const dx = (j - (count - 1) * 0.5) * 1.07
         lamps.box(
           [
             X + dx * Math.cos(yaw) - 0.45 * Math.sin(yaw),
@@ -156,8 +157,6 @@ export function shell() {
         )
       }
   }
-  solid.box([0, 12, 105], 15, 6, 1, '#15203b')
-  group.add(label('0     :     0', 13, 4.6, [0, 12, 104.46], Math.PI, '#132d4e'))
   const structure = solid.mesh()
   structure.castShadow = true
   structure.receiveShadow = true

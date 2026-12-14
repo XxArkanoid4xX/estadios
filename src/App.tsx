@@ -23,6 +23,7 @@ import './style.css'
 import { demo, sectorIds, sectors, type Inventory, type Seat, type Sector } from './data/inventory'
 import { initial, type View } from './view/camera'
 import { Modal, Sectors, Selection, accent } from './ui/Panels'
+import { SeatFinder } from './ui/SeatFinder'
 import type { Engine } from './view/engine'
 import {
   initialLighting,
@@ -35,7 +36,7 @@ import {
 } from './ui/Experience'
 import { calculateSun, fixtureLevel, type SunReading } from './solar/position'
 import type { Exposure } from './solar/exposure'
-import type { SeatRoute } from './navigation/route'
+import { rankEntrances, type SeatRoute } from './navigation/route'
 import './experience.css'
 
 export default function App() {
@@ -44,11 +45,13 @@ export default function App() {
   const [inventory, setInventory] = useState<Inventory>()
   const [view, setView] = useState<View>(initial)
   const [failed, setFailed] = useState(false)
+  const [ready, setReady] = useState(false)
   const [full, setFull] = useState(false)
   const [modal, setModal] = useState<'help' | 'review' | 'done'>()
   const [err, setErr] = useState('')
   const [panel, setPanel] = useState<Panel>()
   const [entry, setEntry] = useState<Sector>('sur')
+  const [autoRoute, setAutoRoute] = useState(false)
   const [lighting, setLighting] = useState(initialLighting)
   const [exposure, setExposure] = useState<{ seatId: string; sun: SunReading; result: Exposure }>()
   const sun = useMemo(() => calculateSun(lighting.clock), [lighting.clock])
@@ -65,6 +68,7 @@ export default function App() {
           block: saved?.block ?? Math.ceil(s.blocks / 2),
           row: saved?.row ?? Math.floor(s.rows * 0.42),
           inside: false,
+          focused: false,
         }
       }),
     [],
@@ -77,16 +81,35 @@ export default function App() {
         row: seat.row,
         block: seat.block,
         inside: true,
+        focused: false,
         seat,
       }))
   }, [])
-  const back = useCallback(() => setView((v) => ({ ...v, sector: undefined, inside: false })), [])
+  const back = useCallback(
+    () => setView((v) => ({ ...v, sector: undefined, inside: false, focused: false })),
+    [],
+  )
+  function locate(seat: Seat, inside = false) {
+    setView((v) => ({
+      ...v,
+      sector: seat.sector,
+      block: seat.block,
+      row: seat.row,
+      seat,
+      inside,
+      focused: true,
+    }))
+  }
   useEffect(() => {
     let alive = true
     Promise.all([import('./view/engine'), demo.load()])
       .then(([m, inv]) => {
         if (!alive) return
-        engine.current = m.createEngine(stage.current!, inv, { choose, select })
+        engine.current = m.createEngine(stage.current!, inv, {
+          choose,
+          select,
+          ready: () => setReady(true),
+        })
         setInventory(inv)
       })
       .catch((error) => {
@@ -111,6 +134,7 @@ export default function App() {
               inside: false,
               aerial: false,
               fullRoof: false,
+              focused: false,
               navigation: true,
             }
           : view,
@@ -165,8 +189,11 @@ export default function App() {
       : undefined
   const hover = (s?: Sector) => engine.current?.highlight(s)
   const toggleRoof = () => setView({ ...view, fullRoof: !fullRoof })
-  function openTool(next?: Panel) {
-    if (next === 'route' && panel !== 'route' && seat) setEntry(seat.sector)
+  function openTool(next?: Panel, trace = false) {
+    if (next === 'route') {
+      setAutoRoute(trace)
+      if (panel !== 'route' && seat) setEntry(rankEntrances(seat)[0]?.entry ?? seat.sector)
+    }
     setPanel(next)
   }
   return (
@@ -250,7 +277,11 @@ export default function App() {
             ) : (
               <div className="viewTitle">
                 <ScanEye size={18} />
-                {inside ? 'Vista desde tu asiento' : 'Elige un asiento'}
+                {inside
+                  ? 'Vista desde tu asiento'
+                  : view.focused
+                    ? 'Ubicación de tu asiento'
+                    : 'Elige un asiento'}
               </div>
             )}
           </div>
@@ -319,7 +350,7 @@ export default function App() {
               Arrastra para girar <i /> Desplaza para acercar
             </div>
           )}
-          {!inventory && (
+          {!ready && (
             <div className="loading">
               {failed ? (
                 <>
@@ -337,7 +368,7 @@ export default function App() {
             </div>
           )}
           {seat && !sector && !navigating && (
-            <button className="resume" onClick={() => select(seat)}>
+            <button className="resume" onClick={() => locate(seat, true)}>
               <Expand size={16} />
               Ver mi asiento
             </button>
@@ -345,7 +376,20 @@ export default function App() {
         </div>
         {panel && inventory && (
           <Sidebar kind={panel} close={() => setPanel(undefined)}>
-            {panel === 'light' ? (
+            {panel === 'finder' ? (
+              <SeatFinder
+                inventory={inventory}
+                seat={seat}
+                locate={locate}
+                perspective={() => {
+                  if (seat) locate(seat, true)
+                }}
+                overview={back}
+                light={() => openTool('light')}
+                route={() => openTool('route', true)}
+                review={inside ? () => setModal('review') : undefined}
+              />
+            ) : panel === 'light' ? (
               <LightPanel
                 settings={lighting}
                 update={setLighting}
@@ -361,18 +405,21 @@ export default function App() {
                 setEntry={setEntry}
                 onRoute={showRoute}
                 onFollow={followRoute}
+                autoStart={autoRoute}
               />
             )}
           </Sidebar>
         )}
       </div>
-      {navigating ? null : sector && inventory ? (
+      {navigating || panel === 'finder' ? null : sector && inventory ? (
         <Selection
           inventory={inventory}
           view={view}
           update={setView}
           select={select}
-          review={() => setModal('review')}
+          review={() => {
+            if (seat?.available) setModal('review')
+          }}
         />
       ) : (
         <Sectors choose={choose} hover={hover} seat={seat} />

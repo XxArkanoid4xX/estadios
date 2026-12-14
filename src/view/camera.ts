@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { at, eye, floor, location, radius } from '../model/layout.ts'
+import { at, eye, floor, location, radius, seatPosition } from '../model/layout.ts'
 import { sectors, type Sector, type Seat } from '../data/inventory.ts'
 
 export interface View {
@@ -10,6 +10,7 @@ export interface View {
   inside: boolean
   fullRoof: boolean
   aerial: boolean
+  focused?: boolean
   navigation?: boolean
 }
 export const initial: View = { block: 1, row: 1, inside: false, fullRoof: false, aerial: false }
@@ -44,6 +45,7 @@ export class Rig {
       prev.block !== view.block ||
       prev.row !== view.row ||
       prev.inside !== view.inside ||
+      prev.focused !== view.focused ||
       prev.seat !== view.seat
     if (prev.aerial !== view.aerial || reset) {
       this.orbit = { yaw: homeYaw, tilt: view.aerial ? Math.PI / 2 - 0.001 : homeTilt, zoom: 1 }
@@ -108,9 +110,13 @@ export class Rig {
       dest.rotation.set(clamp(-pitch + this.angles.y, -1.4, 1.4), yaw + this.angles.x, 0, 'YXZ')
       dest.fov = clamp((ratio < 1 ? 86 : 66) / this.zoom, 28, 100)
     } else if (sector) {
-      const p = location(sector, (block - 0.5) / sectors[sector].blocks, radius(row), floor(row) + 0.45)
+      const focused = this.view.focused && seat?.sector === sector
+      const p = focused
+        ? seatPosition(seat)
+        : location(sector, (block - 0.5) / sectors[sector].blocks, radius(row), floor(row))
+      p.y += 0.45
       const direction = p.angle + Math.PI + this.angles.x
-      const dist = Math.max(17, 14 / ratio) / this.zoom
+      const dist = (focused ? Math.max(5.2, 4 / ratio) : Math.max(17, 14 / ratio)) / this.zoom
       const pitch = clamp(0.61 + this.angles.y, 0.18, 1.32)
       dest.position
         .setFromSphericalCoords(dist, Math.PI / 2 - pitch, direction)

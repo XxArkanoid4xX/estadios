@@ -4,18 +4,22 @@ Experiencia interactiva del Estadio Regional Calvo y Bascuñán de Antofagasta. 
 
 [Abrir Estadio Regional 3D](https://estadios-ebon.vercel.app/)
 
+## Encuentra tu asiento
+
+Busca una localidad por tribuna, fila y número, o escribe su código. La búsqueda acepta, por ejemplo, `P-15-105` o `Pacífico fila 15 asiento 105`. Las sugerencias se construyen a partir del inventario de la maqueta. Al localizar un asiento, la cámara lo centra y lo destaca en ámbar. Desde el mismo panel puedes abrir la perspectiva individual, consultar la exposición solar o trazar el recorrido desde la entrada recomendada. Las localidades no disponibles se pueden consultar en el visor. La confirmación simulada exige que estén disponibles.
+
 ## Luz y recorrido
 
 En **Luz y sombras** se puede cambiar la fecha y hora, avanzar en pasos de 15 minutos, volver al momento actual y consultar el amanecer, el atardecer, el azimut y la altitud. Activa la simulación natural para proyectar las sombras en el modelo. Si hay una localidad elegida, el panel estima su exposición directa. La pestaña **Luz artificial** ofrece modo automático, encendido y apagado manuales, intensidad y umbral de activación. El simulador abre inicialmente con la vista habitual y las 14:00 del día local como referencia.
 
-**Cómo llegar a mi asiento** muestra cuatro puntos de partida. Con una localidad seleccionada, se puede trazar el camino, cambiar el ingreso, seguir cada tramo con la cámara o volver a la vista anterior. Los cambios de luz y la navegación conservan la localidad de la sesión.
+**Cómo llegar a mi asiento** muestra cuatro puntos de partida y recomienda el que ofrece menor distancia por la red modelada. Desde el buscador se abre la ruta directamente. Puedes elegir otro ingreso, seguir cada tramo con la cámara o volver a la vista anterior. Los cambios de luz y la navegación conservan la localidad de la sesión.
 
 ### Iluminación y precisión
 
 - [SunCalc](https://github.com/mourner/suncalc) calcula el sol para 23,67014° S y 70,40460° O. La fecha y hora civil se convierten a un instante mediante Temporal e IANA `America/Santiago`. En una hora omitida por cambio de horario se muestra la hora efectiva. Al recorrer una hora repetida se conserva el desfase que corresponde.
 - El azimut informado se mide desde el norte verdadero. Para orientar la luz en el modelo se aplica un giro de unos 25° al este, estimado para el extremo norte de la cancha en la [vista satelital de Esri](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-70.4065,-23.6718,-70.4026,-23.6685&bboxSR=4326&imageSR=3857&size=970,900&format=jpg&f=image).
 - La luz direccional usa mapas de sombras con resolución reducida en pantallas pequeñas. Las cubiertas, fachadas, graderías y otras estructuras simplificadas ocultan la luz. El recorte visual de la cubierta conserva su sombra mientras la simulación está activa. Cinco rayos alrededor de la posición de los ojos estiman sol, sombra o exposición parcial. El porcentaje es un índice de luz directa bajo cielo despejado. La nubosidad, la radiación UV, las reflexiones y los obstáculos menores quedan fuera del cálculo.
-- Las cuatro torres se representan en ubicaciones aproximadas. Los proyectores aportan luz a la cancha y un relleno a las tribunas. Dos torres opuestas proyectan sombras. El modo automático sube gradualmente la potencia a medida que el sol cae por debajo del umbral seleccionado. Es una representación visual del recinto. [Fotografías de referencia](https://stadiumdb.com/stadiums/chi/estadio_regional_antofagasta)
+- Las cuatro torres se representan en ubicaciones aproximadas. Se dibujaron 124 focos como referencia histórica de 2015. Los proyectores aportan luz a la cancha y un relleno a las tribunas. Dos torres opuestas proyectan sombras. El modo automático sube gradualmente la potencia a medida que el sol cae por debajo del umbral seleccionado. El inventario eléctrico y el encendido efectivo dependen de la operación del recinto. [Fotografías de referencia](https://stadiumdb.com/stadiums/chi/estadio_regional_antofagasta) · [Prueba de iluminación de 2015](https://www.diarioantofagasta.cl/deportes/40837/sistema-de-iluminacion-del-estadio-regional-de-antofagasta-listo-para-recibir-la-copa-america/)
 
 ### Ingresos y circulación
 
@@ -48,7 +52,7 @@ npm ci
 npm run dev
 ```
 
-`npm test` verifica el inventario y la cámara. `npm run build` comprueba los tipos y genera el sitio estático en `dist`. `npm run preview` sirve esa compilación para revisión.
+`npm run lint` revisa el código con ESLint. `npm run typecheck` verifica TypeScript. `npm test` verifica el inventario, buscador, cámara, pantallas, iluminación y rutas. `npm run build` genera el sitio estático en `dist`. `npm run preview` sirve esa compilación para revisión.
 
 Vercel publica desde la rama `main` con el preset de Vite, la raíz del repositorio y los comandos de `vercel.json`. Los materiales, las geometrías y las fuentes se generan o se sirven junto con la aplicación. La versión de demostración funciona sin variables de entorno.
 
@@ -66,9 +70,20 @@ Aquí se conserva la selección directa en el entorno 3D y se incorpora un paso 
 - [Antofagasta.cl](https://www.antofagasta.cl/regional/liguilla-ascenso-antofagasta-inicia-venta-entradas-copiapo) recoge valores de un partido. Sirven de ejemplo para Galerías, Andes, Pacífico Norte y Sur y Preferencial. Pueden variar por evento.
 - No se obtuvo una planimetría de butacas por fila de los portales del [Museo](https://www.museodeantofagasta.gob.cl/) o la [Municipalidad](https://www.municipalidaddeantofagasta.cl/).
 
+### Auditoría de arquitectura
+
+| Elemento | Evidencia y decisión de modelado |
+| --- | --- |
+| Conjunto y pista | La memoria de arquitectura, la planta de cubierta y las vistas aéreas muestran el óvalo, la pista y el anillo de cubierta alrededor del vano central. El modelo conserva la pista de ocho carriles, la cancha y los arcos. Las dimensiones sirven como convención de la maqueta. |
+| Cubierta, apoyos y fachada | Las fotografías de proyecto muestran tejido claro, cerchas metálicas, pilares, cierres azules y explanadas duras. Se ajustó el tono de la membrana y se añadió el paseo exterior alrededor del zócalo. Los paños modelan la continuidad del diseño original. |
+| Graderías, asientos y cabina | Las fotos respaldan el escalonamiento de hormigón, los pasillos amarillos, las franjas azules y blancas, los mosaicos en Andes y la cabina de Pacífico. Se ajustaron los huecos de circulación y el ancho de la butaca para despejar pasillos sin renumerar el catálogo. |
+| Pantallas norte y sur | La licitación original y los registros de operación dan cuenta de dos pantallas. Una fotografía municipal publicada en 2025 muestra el montaje bajo la cubierta de un extremo, desplazado del eje. Se reemplazó el tablero único por dos pantallas orientadas a la cancha, con marco, bastidor y anclajes. La superficie aproximada de 7,68 × 4,80 m sigue la licitación de 2026. Los desplazamientos, altura, perfiles de acero y detalle del montaje son interpretaciones visuales. El contenido configurable queda vacío por defecto. La licitación acredita la especificación. La instalación y el estado operativo actual requieren confirmación municipal. |
+
+[Planos y galería de arquitectura](https://www.archdaily.cl/cl/02-245794/estadio-regional-antofagasta-valle-cornejo-arquitectos-nicolas-lipthay) · [Adjudicación original de las pantallas](https://www.biobiochile.cl/noticias/2012/07/20/municipalidad-de-antofagasta-adjudico-contrato-para-instalacion-de-pantallas-led-en-estadio-regional.shtml) · [Fotografía municipal de 2025](https://www.timeline.cl/estadio-calvo-y-bascunan-contara-con-nuevas-pantallas-y-sistema-de-audio-concejo-aprobo-millonaria-inversion/) · [Licitación 2430-62-LR26](https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?idlicitacion=2430-62-LR26)
+
 ## Supuestos y límites
 
-La orientación usa +X al este, +Z al sur y +Y hacia arriba. Se sitúa Pacífico al oeste, Andes al este y las galerías detrás de los arcos. La base geométrica de referencia es una cancha de 105 × 68 m, arcos de 7,32 × 2,44 m y un óvalo de ocho carriles. Es una convención de modelado. Las coordenadas, la altura de ojos de 1,20 m sobre cada peldaño, pendientes y accesos, las divisiones comerciales, posición de luminarias, pantalla, cabinas, franjas de color y paisaje son aproximaciones visuales. El modelo omite parte del urbanismo y detalles secundarios. No usar para vender entradas, certificar visibilidad, calcular aforos ni planificar evacuaciones.
+La orientación usa +X hacia Andes, +Z hacia la galería sur y +Y hacia arriba. El eje tiene un giro estimado de 25° respecto al norte verdadero. Se sitúa Pacífico hacia el poniente, Andes hacia el oriente y las galerías detrás de los arcos. La base geométrica de referencia es una cancha de 105 × 68 m, arcos de 7,32 × 2,44 m y un óvalo de ocho carriles. Es una convención de modelado. La altura de ojos de 1,20 m sobre cada peldaño, las pendientes, los accesos, las divisiones comerciales, los soportes, la posición de luminarias y pantallas, las cabinas, las franjas de color y el paisaje son aproximaciones visuales. La maqueta se destina a exploración y comparación de localidades.
 
 | Sector | Filas simuladas | Bloques | Butacas simuladas |
 | --- | ---: | ---: | ---: |
@@ -81,8 +96,8 @@ La orientación usa +X al este, +Z al sur y +Y hacia arriba. Se sitúa Pacífico
 
 Se eligió React con Vite y TypeScript porque es una única experiencia estática del lado del cliente. Three.js directo permite administrar las instancias, la selección sobre la malla y los cuadros bajo demanda sin otro reconciliador. CSS controla los paneles y breakpoints.
 
-- `src/data/inventory.ts` define el catálogo, los identificadores y el proveedor Ticketing. Para integrarlo con una API hay que sustituir demo, adaptar la numeración a los bloques físicos, implementar estados de carga y error de red y revalidar precio y disponibilidad en el servidor antes de reservar.
-- `src/model` construye geometrías y texturas. La malla de asientos y la cámara comparten el mismo cálculo de posición en layout.ts.
+- `src/data/inventory.ts` define el catálogo, los identificadores y el proveedor Ticketing. `seatSearch.ts` indexa el inventario entregado por el proveedor. Una integración con una ticketera debe usar su numeración, implementar estados de carga y error de red y revalidar precio y disponibilidad en el servidor antes de reservar.
+- `src/model` construye geometrías y texturas. Las cuatro mallas instanciadas comparten la geometría de la butaca y actualizan los colores afectados por la selección. La malla y la cámara comparten la posición en `layout.ts`.
 - `src/view` controla el renderizado, gestos, zoom, cambios de vista y selección por rayo. En reposo no se solicitan cuadros.
 - `src/ui` reúne los paneles y los iconos. El estado de selección se conserva en App.tsx al volver al estadio.
 

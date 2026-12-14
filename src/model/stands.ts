@@ -1,6 +1,17 @@
 import * as T from 'three'
 import { sectors, type Sector } from '../data/inventory'
-import { at, floor, inner, step, rise, side, location } from './layout'
+import {
+  aisleHalf,
+  at,
+  floor,
+  inner,
+  step,
+  rise,
+  portalOffset,
+  portalHalf,
+  rowWidth,
+  location,
+} from './layout'
 import { Batch, label } from './geometry'
 import { portalHalfWidth, portalT } from '../navigation/entrances'
 
@@ -27,6 +38,8 @@ export function stand(id: Sector) {
     }
     const r = inner + step * rows,
       y = floor(rows + 1)
+    const support = id === 'pacifico' ? r - 3.6 : r + 1.6
+    const supportHeight = Math.min(y, floor(1 + Math.floor((support - inner) / step)))
     band(t, u, r, y, r + 1.6, y, '#64768c')
     const opening = portalT(id)
     const wallSpans = [
@@ -35,7 +48,7 @@ export function stand(id: Sector) {
     ]
     for (const [a, b] of wallSpans)
       if (b > a) {
-        band(a, b, r + 1.6, y, r + 1.6, 0, '#364050')
+        band(a, b, support, supportHeight, support, 0, '#364050')
         band(a, b, r + 1.35, y, r + 1.35, y + 1.2, '#183765')
       }
     for (const h of [1.86, 2.32])
@@ -54,7 +67,7 @@ export function stand(id: Sector) {
   }
   for (let b = 0; b <= blocks; b++) {
     const t = b / blocks,
-      half = 0.057 / blocks
+      half = aisleHalf / blocks
     for (let k = 0; k < rows * 2; k++) {
       const r = inner + k * 0.5 * step,
         h = floor(k * 0.5 + 1) + 0.025
@@ -62,15 +75,15 @@ export function stand(id: Sector) {
       band(t - half, t + half, r + step * 0.5, h, r + step * 0.5, h + rise * 0.5, '#db9a29')
     }
     if ((b % 2 || id === 'andes') && b < blocks) {
-      const f = t + 0.16 / blocks,
+      const f = t + portalOffset / blocks,
         r = inner + step * (mid - 1),
         y = floor(mid)
       const { angle } = location(id, f, r, y)
-      const w = side(id) ? 2.68 : 2.94
+      const w = (2 * portalHalf * rowWidth(id, r + 1.45)) / blocks
       batch.box(at(id, f, r + 1.45, y + 0.79), w, 1.63, 3, '#0b1829', angle)
       batch.box(at(id, f, r + 1.45, y + 1.65), w + 0.13, 0.14, 3.1, '#1a417f', angle)
       for (const dir of [-1, 1]) {
-        const a = f + (dir * 0.106) / blocks
+        const a = f + (dir * portalHalf) / blocks
         batch.beam(at(id, a, r, y + 1.72), at(id, a, r + 3, y + 1.72), 0.105, '#bdccda')
         batch.beam(at(id, a, r, y), at(id, a, r, y + 1.72), 0.105, '#bdccda')
       }

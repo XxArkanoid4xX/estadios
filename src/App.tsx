@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Box,
@@ -38,9 +38,32 @@ import { calculateSun, fixtureLevel, type SunReading } from './solar/position'
 import type { Exposure } from './solar/exposure'
 import { rankEntrances, type SeatRoute } from './navigation/route'
 import './experience.css'
-import { FilmLink } from './ui/Presentation'
+import Presentation from './ui/Presentation'
+import { RegionalGuide, RegionalHeader, RegionalIntro } from './ui/RegionalIntro'
+import './regional.css'
 
 export default function App() {
+  const [panel, setPanel] = useState<Panel>()
+  useLayoutEffect(() => {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+  }, [])
+  return (
+    <>
+      <RegionalHeader />
+      <main id="inicio">
+        <div className="regional-shell">
+          <RegionalIntro explore={() => setPanel(undefined)} openPlan={() => setPanel('finder')} />
+          <Stadium panel={panel} setPanel={setPanel} />
+          <RegionalGuide />
+        </div>
+        <Presentation />
+      </main>
+    </>
+  )
+}
+
+function Stadium({ panel, setPanel }: { panel?: Panel; setPanel: (panel?: Panel) => void }) {
+  const viewer = useRef<HTMLElement>(null)
   const stage = useRef<HTMLDivElement>(null),
     engine = useRef<Engine | null>(null)
   const [inventory, setInventory] = useState<Inventory>()
@@ -50,7 +73,7 @@ export default function App() {
   const [full, setFull] = useState(false)
   const [modal, setModal] = useState<'help' | 'review' | 'done'>()
   const [err, setErr] = useState('')
-  const [panel, setPanel] = useState<Panel>()
+  const [history, setHistory] = useState<{ current?: Seat; previous?: Seat }>({})
   const [entry, setEntry] = useState<Sector>('sur')
   const [autoRoute, setAutoRoute] = useState(false)
   const [lighting, setLighting] = useState(initialLighting)
@@ -74,8 +97,12 @@ export default function App() {
       }),
     [],
   )
+  const remember = useCallback((seat: Seat) => {
+    setHistory((pair) => pair.current?.id === seat.id ? pair : { current: seat, previous: pair.current })
+  }, [])
   const select = useCallback((seat: Seat) => {
-    if (seat.available)
+    if (seat.available) {
+      remember(seat)
       setView((v) => ({
         ...v,
         sector: seat.sector,
@@ -85,12 +112,14 @@ export default function App() {
         focused: false,
         seat,
       }))
-  }, [])
+    }
+  }, [remember])
   const back = useCallback(
     () => setView((v) => ({ ...v, sector: undefined, inside: false, focused: false })),
     [],
   )
   function locate(seat: Seat, inside = false) {
+    if (inside) remember(seat)
     setView((v) => ({
       ...v,
       sector: seat.sector,
@@ -117,7 +146,7 @@ export default function App() {
         console.error(error)
         setFailed(true)
       })
-    const fs = () => setFull(!!document.fullscreenElement)
+    const fs = () => setFull(document.fullscreenElement === viewer.current)
     document.addEventListener('fullscreenchange', fs)
     return () => {
       alive = false
@@ -173,11 +202,11 @@ export default function App() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [modal, back, panel])
+  }, [modal, back, panel, setPanel])
   async function fullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
-      else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen()
+      else if (document.fullscreenEnabled && viewer.current) await viewer.current.requestFullscreen()
       else setFull(!full)
     } catch {
       setFull(!full)
@@ -198,25 +227,19 @@ export default function App() {
     setPanel(next)
   }
   return (
-    <main
+    <section
       id="explorar"
+      ref={viewer}
+      tabIndex={-1}
+      aria-labelledby="titulo-visor"
       className={
+        'stadium-experience ' +
         (!navigating && inside ? 'inside ' : !navigating && sector ? 'focus ' : '') +
         (full && !document.fullscreenElement ? 'immersive' : '')
       }
     >
       <header>
-        <h1>
-          <img src="/marca.svg" alt="" />
-          ESTADIO REGIONAL <b>3D</b>
-        </h1>
-        <div className="venue">
-          <strong>Calvo y Bascuñán</strong>
-          <span>
-            <MapPin size={13} /> Antofagasta, Chile
-          </span>
-        </div>
-        <FilmLink />
+        <h2 id="titulo-visor">Explora el Regional</h2>
         <button className="help" onClick={() => setModal('help')} aria-label="Cómo explorar">
           <CircleHelp size={19} />
           <span>Cómo explorar</span>
@@ -377,56 +400,63 @@ export default function App() {
             </button>
           )}
         </div>
-        {panel && inventory && (
-          <Sidebar kind={panel} close={() => setPanel(undefined)}>
-            {panel === 'finder' ? (
-              <SeatFinder
-                inventory={inventory}
-                seat={seat}
-                locate={locate}
-                perspective={() => {
-                  if (seat) locate(seat, true)
-                }}
-                overview={back}
-                light={() => openTool('light')}
-                route={() => openTool('route', true)}
-                review={inside ? () => setModal('review') : undefined}
-              />
-            ) : panel === 'light' ? (
-              <LightPanel
-                settings={lighting}
-                update={setLighting}
-                sun={sun}
-                power={power}
-                seat={seat}
-                exposure={currentExposure}
-              />
-            ) : (
-              <RoutePanel
-                seat={seat}
-                entry={entry}
-                setEntry={setEntry}
-                onRoute={showRoute}
-                onFollow={followRoute}
-                autoStart={autoRoute}
-              />
-            )}
-          </Sidebar>
-        )}
+        <div className="workspace-side">
+          {panel && inventory && (
+            <Sidebar kind={panel} close={() => setPanel(undefined)}>
+              {panel === 'finder' ? (
+                <SeatFinder
+                  inventory={inventory}
+                  seat={seat}
+                  previous={inside ? history.previous : undefined}
+                  compare={(point) => locate(point, true)}
+                  choose={choose}
+                  locate={locate}
+                  perspective={() => {
+                    if (seat) locate(seat, true)
+                  }}
+                  overview={back}
+                  light={() => openTool('light')}
+                  route={() => openTool('route', true)}
+                  review={inside ? () => setModal('review') : undefined}
+                />
+              ) : panel === 'light' ? (
+                <LightPanel
+                  settings={lighting}
+                  update={setLighting}
+                  sun={sun}
+                  power={power}
+                  seat={seat}
+                  exposure={currentExposure}
+                />
+              ) : (
+                <RoutePanel
+                  seat={seat}
+                  entry={entry}
+                  setEntry={setEntry}
+                  onRoute={showRoute}
+                  onFollow={followRoute}
+                  autoStart={autoRoute}
+                />
+              )}
+            </Sidebar>
+          )}
+          {navigating || panel === 'finder' ? null : sector && inventory ? (
+            <Selection
+              inventory={inventory}
+              view={view}
+              update={setView}
+              select={select}
+              previous={history.previous}
+              compare={(point) => locate(point, true)}
+              review={() => {
+                if (seat?.available) setModal('review')
+              }}
+            />
+          ) : (
+            <Sectors choose={choose} hover={hover} seat={seat} />
+          )}
+        </div>
       </div>
-      {navigating || panel === 'finder' ? null : sector && inventory ? (
-        <Selection
-          inventory={inventory}
-          view={view}
-          update={setView}
-          select={select}
-          review={() => {
-            if (seat?.available) setModal('review')
-          }}
-        />
-      ) : (
-        <Sectors choose={choose} hover={hover} seat={seat} />
-      )}
       {modal && (
         <Modal
           seat={seat}
@@ -452,6 +482,6 @@ export default function App() {
           {err}
         </button>
       )}
-    </main>
+    </section>
   )
 }

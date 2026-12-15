@@ -30,6 +30,10 @@ async function check(browser, mobile) {
     const compareVisual = async (before) => assert.notEqual(await pixelHash(), before)
     const timeInput = (name) => page.getByLabel(name, { exact: true })
     assert.equal((await page.goto(base)).status(), 200)
+    await page.getByRole('heading', { level: 1, name: 'Calvo y Bascuñán' }).waitFor()
+    await page.locator('.regional-hero-image').evaluate((image) => image.decode())
+    if (!mobile) await page.screenshot({ path: 'test-results/regional-portada.png' })
+    await press(page.getByRole('link', { name: 'Explorar estadio', exact: true }))
     await page.locator('[data-sector="pacifico"]').waitFor()
     assert.equal(await view.evaluate((el) => !!el.getContext('webgl2')), true)
     await page.locator('.loading').waitFor({ state: 'hidden' })
@@ -46,7 +50,7 @@ async function check(browser, mobile) {
     const origin = await marker.evaluate((el) => el.style.left)
     if (mobile) {
       const bounds = await view.boundingBox()
-      const x = Math.round(bounds.width * 0.5),
+      const x = Math.round(bounds.x + bounds.width * 0.5),
         y = Math.round(bounds.y + bounds.height * 0.45)
       const client = await context.newCDPSession(page)
       await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
@@ -174,13 +178,22 @@ async function check(browser, mobile) {
     await compareVisual(located)
     const north = await pixelHash()
     if (!mobile) await page.screenshot({ path: 'test-results/regional-interior-norte.png' })
-    await finder.getByLabel('Sector').selectOption('sur')
+    const southPlan = finder.getByRole('button', { name: 'Galería Sur en el plano', exact: true })
+    await press(southPlan)
+    assert.equal(await southPlan.getAttribute('aria-pressed'), 'true')
     await finder.getByLabel('Fila', { exact: true }).fill('2')
-    await finder.getByLabel('Asiento', { exact: true }).fill('15')
-    await press(find)
-    await finder.getByText(/S-2-15/).waitFor()
+    const seats = finder.getByRole('group', { name: 'Localidades del bloque' })
+    await press(seats.getByRole('button', { name: /^Ubicar asiento 15(?:, no disponible)?$/ }))
+    await finder.locator('.finder-summary').getByText(/S-2-15/).waitFor()
     await press(finder.getByRole('button', { name: 'Ver desde mi asiento' }))
     await compareVisual(north)
+    const south = await pixelHash()
+    const comparison = finder.getByRole('region', { name: 'Comparar perspectivas' })
+    await press(comparison.getByRole('button', { name: 'Ver perspectiva N-2-15', exact: true }))
+    await finder.locator('.finder-summary').getByText(/N-2-15/).waitFor()
+    await compareVisual(south)
+    await press(comparison.getByRole('button', { name: 'Ver perspectiva S-2-15', exact: true }))
+    await finder.locator('.finder-summary').getByText(/S-2-15/).waitFor()
     await page.screenshot({
       path: 'test-results/regional-interior-sur' + (mobile ? '-movil' : '') + '.png',
     })
@@ -189,15 +202,15 @@ async function check(browser, mobile) {
     assert.equal(await page.getByLabel('Punto de partida').inputValue(), 'sur')
     assert.match(await page.locator('.route-destination').innerText(), /Fila 2 · Asiento 15/)
     await press(button('Encuentra tu asiento'))
-    await finder.getByText(/S-2-15/).waitFor()
+    await finder.locator('.finder-summary').getByText(/S-2-15/).waitFor()
     await press(finder.getByRole('button', { name: 'Vista general del asiento' }))
     await button('Vista aérea').waitFor()
-    await finder.getByText(/S-2-15/).waitFor()
+    await finder.locator('.finder-summary').getByText(/S-2-15/).waitFor()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
     assert.deepEqual(errors, [])
     console.log(
       (mobile ? '390 × 844, táctil' : '1440 × 900, escritorio') +
-        ': iluminación, sombras, ruta, buscador y perspectiva verificadas.',
+        ': plano, comparación, iluminación, sombras, ruta, buscador y perspectiva verificados.',
     )
   } finally {
     await context.close()
@@ -209,7 +222,7 @@ async function tablet(browser) {
   try {
     assert.equal((await page.goto(base)).status(), 200)
     await page.locator('.loading').waitFor({ state: 'hidden' })
-    await page.getByRole('button', { name: 'Encuentra tu asiento', exact: true }).tap()
+    await page.getByRole('link', { name: 'Abrir plano de asientos', exact: true }).tap()
     const panel = page.getByRole('complementary')
     await panel.getByLabel('O ingresa el código de la localidad').fill('A-4-40')
     await panel.getByRole('button', { name: 'Localizar asiento' }).tap()

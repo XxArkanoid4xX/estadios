@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Play } from './icons'
 import './presentation.css'
 
@@ -17,14 +17,6 @@ export default function Presentation() {
   const player = useRef<HTMLVideoElement>(null)
   const [started, setStarted] = useState(false)
   const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    if (location.hash !== '#presentacion') return
-    const frame = requestAnimationFrame(() => {
-      document.getElementById('presentacion')?.scrollIntoView()
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [])
 
   return (
     <section className="regional-film" id="presentacion" aria-labelledby="film-title" tabIndex={-1}>

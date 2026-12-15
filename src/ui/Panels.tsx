@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { money, sectors, sectorIds, type Inventory, type Sector, type Seat } from '../data/inventory'
 import type { View } from '../view/camera'
+import { SeatComparison } from './SeatComparison'
 export const accent = (id: Sector) =>
   ({
     '--sector': { pacifico: '#4ad5ff', andes: '#829aff', norte: '#49e1b6', sur: '#ffb868' }[id],
@@ -83,9 +84,11 @@ type Panels = {
   inventory: Inventory
   update: (v: View) => void
   select: (s: Seat) => void
+  previous?: Seat
+  compare: (s: Seat) => void
   review: () => void
 }
-export function Selection({ view: v, inventory, update, select, review }: Panels) {
+export function Selection({ view: v, inventory, update, select, previous, compare, review }: Panels) {
   const id = v.sector!,
     s = sectors[id],
     chosen = v.seat
@@ -111,6 +114,7 @@ export function Selection({ view: v, inventory, update, select, review }: Panels
             <strong>{money(chosen.price)}</strong>
           </div>
         </div>
+        <SeatComparison current={chosen} previous={previous} compare={compare} />
         <div className="buttons">
           <button onClick={() => update({ ...v, inside: false })}>
             <ArrowLeft size={17} /> Cambiar asiento

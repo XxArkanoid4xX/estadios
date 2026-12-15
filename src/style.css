@@ -51,7 +51,7 @@ button svg {
 button:hover {
   color: var(--cyan);
 }
-main {
+.stadium-experience {
   background: radial-gradient(ellipse at 49% 41%, #18354e 0, #0c1e32 43%, #071321 73%, #060f1b 100%);
   height: 100dvh;
   display: flex;

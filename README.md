@@ -10,7 +10,7 @@ Experiencia interactiva del Estadio Regional Calvo y Bascuñán de Antofagasta. 
 
 ## Encuentra tu asiento
 
-Busca una localidad por tribuna, fila y número, o escribe su código. La búsqueda acepta, por ejemplo, `P-15-105` o `Pacífico fila 15 asiento 105`. Las sugerencias se construyen a partir del inventario de la maqueta. Al localizar un asiento, la cámara lo centra y lo destaca en ámbar. Desde el mismo panel puedes abrir la perspectiva individual, consultar la exposición solar o trazar el recorrido desde la entrada recomendada. Las localidades no disponibles se pueden consultar en el visor. La confirmación simulada exige que estén disponibles.
+Abre el plano para elegir una tribuna y explorar las butacas de cada bloque. También puedes buscar una localidad por tribuna, fila y número, o escribir su código. La búsqueda acepta, por ejemplo, `P-15-105` o `Pacífico fila 15 asiento 105`. Las sugerencias se construyen a partir del inventario de la maqueta. Al localizar un asiento, la cámara lo centra y lo destaca en ámbar. Desde el mismo panel puedes abrir la perspectiva individual, consultar la exposición solar o trazar el recorrido desde la entrada recomendada. Las localidades no disponibles se pueden consultar en el visor. La confirmación simulada exige que estén disponibles. El comparador alterna entre las dos últimas perspectivas visitadas y muestra la altura sobre la cancha y la distancia horizontal estimadas.
 
 ## Luz y recorrido
 

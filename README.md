@@ -4,6 +4,10 @@ Experiencia interactiva del Estadio Regional Calvo y Bascuñán de Antofagasta. 
 
 [Abrir Estadio Regional 3D](https://estadios-ebon.vercel.app/)
 
+## Video de presentación
+
+[El estadio, desde una nueva perspectiva](https://estadios-ebon.vercel.app/#presentacion) muestra el visor real, sus tribunas, el buscador, la perspectiva desde la butaca y un recorrido orientativo. El video dura 78 segundos e incluye locución y subtítulos en español. La sección queda debajo del visor y el MP4 vertical se carga al iniciar la reproducción.
+
 ## Encuentra tu asiento
 
 Busca una localidad por tribuna, fila y número, o escribe su código. La búsqueda acepta, por ejemplo, `P-15-105` o `Pacífico fila 15 asiento 105`. Las sugerencias se construyen a partir del inventario de la maqueta. Al localizar un asiento, la cámara lo centra y lo destaca en ámbar. Desde el mismo panel puedes abrir la perspectiva individual, consultar la exposición solar o trazar el recorrido desde la entrada recomendada. Las localidades no disponibles se pueden consultar en el visor. La confirmación simulada exige que estén disponibles.

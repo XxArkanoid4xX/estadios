@@ -1,0 +1,120 @@
+.film-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 0 12px;
+  min-height: 39px;
+  border: 1px solid #35506b;
+  border-radius: 10px;
+  color: #dbedfa;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.film-link:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.film-link + .help {
+  margin-left: 18px;
+}
+.regional-film {
+  background: radial-gradient(ellipse at 70% 0, #152c43, #081522 72%);
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 490px) minmax(0, 380px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 7vw, 90px);
+  padding: clamp(35px, 6vw, 84px) var(--pad);
+}
+.regional-film-copy h2 {
+  font: 700 clamp(2.7rem, 6vw, 5rem)/0.95 'Barlow Condensed', sans-serif;
+  margin: 12px 0 18px;
+}
+.regional-film-copy p {
+  color: #b6c9dc;
+  font-size: 1.12rem;
+  line-height: 1.6;
+  margin: 0 0 18px;
+}
+.regional-film-copy .regional-film-location {
+  color: #96d8fd;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.regional-film-copy a {
+  display: inline-block;
+  padding: 10px 0;
+  color: #b3e5ff;
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+.regional-film-media {
+  position: relative;
+  width: min(100%, 380px);
+  justify-self: center;
+}
+.film-link:focus-visible,
+.regional-film-copy a:focus-visible,
+.regional-film-player:focus-visible,
+.regional-film-play:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 4px;
+}
+.regional-film-player {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  background: #081522;
+  border: 1px solid #35506b;
+  border-radius: 15px;
+  box-shadow: 0 20px 46px #040b14a8;
+}
+.regional-film-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  border: 1px solid #abd5ee;
+  border-radius: 50%;
+  color: #fff;
+  background: #0c2134f2;
+}
+.regional-film-play svg {
+  fill: currentColor;
+}
+.regional-film-error a {
+  color: #b3e5ff;
+}
+@media (max-width: 680px) {
+  .regional-film {
+    grid-template-columns: minmax(0, 490px);
+  }
+  .film-link {
+    padding: 0;
+    min-width: 40px;
+  }
+  .film-link span {
+    display: none;
+  }
+  .film-link + .help {
+    margin-left: 12px;
+  }
+}
+@media (max-width: 350px) {
+  .film-link {
+    min-width: 34px;
+  }
+  .film-link + .help,
+  .film-link ~ .full {
+    margin-left: 7px;
+  }
+}

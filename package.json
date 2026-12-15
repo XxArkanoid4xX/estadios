@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:browser": "node tests/experience.cjs",
+    "test:presentation": "node tests/presentation.cjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },

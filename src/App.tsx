@@ -38,6 +38,7 @@ import { calculateSun, fixtureLevel, type SunReading } from './solar/position'
 import type { Exposure } from './solar/exposure'
 import { rankEntrances, type SeatRoute } from './navigation/route'
 import './experience.css'
+import { FilmLink } from './ui/Presentation'
 
 export default function App() {
   const stage = useRef<HTMLDivElement>(null),
@@ -198,6 +199,7 @@ export default function App() {
   }
   return (
     <main
+      id="explorar"
       className={
         (!navigating && inside ? 'inside ' : !navigating && sector ? 'focus ' : '') +
         (full && !document.fullscreenElement ? 'immersive' : '')
@@ -214,6 +216,7 @@ export default function App() {
             <MapPin size={13} /> Antofagasta, Chile
           </span>
         </div>
+        <FilmLink />
         <button className="help" onClick={() => setModal('help')} aria-label="Cómo explorar">
           <CircleHelp size={19} />
           <span>Cómo explorar</span>

@@ -14,6 +14,8 @@ Abre el plano para elegir una tribuna y explorar las butacas de cada bloque. Tam
 
 ## Luz y recorrido
 
+Los frentes urbanos modelados siguen la ubicación de avenida Angamos al poniente y Galleguillos Lorca al oriente. Angamos se representa con dos carriles por sentido. Las fachadas, anchos secundarios y alturas son volúmenes orientativos. [Documento municipal sobre los límites](https://www.camara.cl/verDoc.aspx?prmID=67049&prmNUMERO=2075&prmRTE=68&prmTIPO=OFICIOFISCALIZACIONRESPUESTA#page=5) · [Descripción de avenida Angamos](https://estudiosurbanos.uc.cl/wp-content/uploads/2014/04/TESIS-PGG.pdf#page=65).
+
 En **Luz y sombras** se puede cambiar la fecha y hora, avanzar en pasos de 15 minutos, volver al momento actual y consultar el amanecer, el atardecer, el azimut y la altitud. Activa la simulación natural para proyectar las sombras en el modelo. Si hay una localidad elegida, el panel estima su exposición directa. La pestaña **Luz artificial** ofrece modo automático, encendido y apagado manuales, intensidad y umbral de activación. El simulador abre inicialmente con la vista habitual y las 14:00 del día local como referencia.
 
 **Cómo llegar a mi asiento** muestra cuatro puntos de partida y recomienda el que ofrece menor distancia por la red modelada. Desde el buscador se abre la ruta directamente. Puedes elegir otro ingreso, seguir cada tramo con la cámara o volver a la vista anterior. Los cambios de luz y la navegación conservan la localidad de la sesión.

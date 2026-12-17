@@ -7,13 +7,15 @@ import { stadiumDisplays } from './displays'
 import { sectorIds, type Inventory, type Sector, type Seat } from '../data/inventory'
 import { stadiumLighting } from './floodlights'
 import { buildCirculation } from './circulation'
+import { neighborhood } from './neighborhood'
 
 export function buildStadium(scene: T.Scene, inventory: Inventory) {
   const { group, bays, structure, lenses } = shell()
   const { steps: circulation, plaza } = buildCirculation()
   const displays = stadiumDisplays()
   const chair = chairGeometry()
-  scene.add(group, field(), circulation, plaza, displays.group)
+  const surroundings = neighborhood()
+  scene.add(group, field(), circulation, plaza, displays.group, surroundings.group)
   const stands = sectorIds.map((id) => {
     const structure = stand(id),
       chairs = makeChairs(id, inventory[id], chair)
@@ -24,6 +26,7 @@ export function buildStadium(scene: T.Scene, inventory: Inventory) {
   const occluders = [
     structure,
     displays.mount,
+    surroundings.occluder,
     ...bays.map(({ part }) => part),
     ...stands.flatMap(({ structure }) =>
       structure.children.filter((obj) => obj instanceof T.Mesh && obj.castShadow),

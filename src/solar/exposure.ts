@@ -4,7 +4,17 @@ import { eye, seatPosition } from '../model/layout.ts'
 import type { SunReading } from './position'
 
 export type ExposureState = 'direct' | 'shade' | 'partial' | 'unknown'
-export type Exposure = { state: ExposureState; index: number; lit: number; lowSun: boolean }
+export type Incidence = 'De frente' | 'Por la derecha' | 'Por la izquierda' | 'Por detrás' | 'Sobre la cabeza'
+export type Exposure = { state: ExposureState; index: number; lit: number; lowSun: boolean; incidence?: Incidence }
+
+export function seatIncidence([x, , z]: readonly number[], { direction, altitude }: SunReading): Incidence {
+  if (altitude > 80) return 'Sobre la cabeza'
+  const [east, , south] = direction
+  const relative = Math.atan2(z * east - x * south, -x * east - z * south)
+  if (Math.abs(relative) <= Math.PI / 4) return 'De frente'
+  if (Math.abs(relative) >= 3 * Math.PI / 4) return 'Por detrás'
+  return relative > 0 ? 'Por la derecha' : 'Por la izquierda'
+}
 export const exposureNames: Record<ExposureState, string> = {
   direct: 'Sol directo',
   shade: 'Sombra',
@@ -37,6 +47,7 @@ export function seatExposure(seat: Seat, sun: SunReading, occluders: Object3D[])
   return {
     state: lit === 0 ? 'shade' : lit === samples.length ? 'direct' : 'partial',
     index: Math.round((100 * sun.direct * lit) / samples.length),
+    incidence: lit ? seatIncidence(eye(seat), sun) : undefined,
     lit,
     lowSun: false,
   }

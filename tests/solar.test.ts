@@ -10,7 +10,7 @@ import {
   stadiumCoordinates,
   stadiumInstant,
 } from '../src/solar/position.ts'
-import { seatExposure } from '../src/solar/exposure.ts'
+import { seatExposure, seatIncidence } from '../src/solar/exposure.ts'
 import { makeInventory } from '../src/data/inventory.ts'
 import { eye } from '../src/model/layout.ts'
 
@@ -60,6 +60,16 @@ test('el sol se mueve de este a oeste y cambia en el solsticio', () => {
   assert.match(morning.sunrise, /^\d\d:\d\d$/)
   assert.match(morning.sunset, /^\d\d:\d\d$/)
   assert.notEqual(morning.sunset, position(820, '2026-06-21').sunset)
+})
+
+test('la incidencia distingue los lados respecto de la vista hacia la cancha', () => {
+  const reading = calculateSun({ date: '2026-06-21', minute: 600 })
+  const seat = [0, 12, 72]
+  assert.equal(seatIncidence(seat, { ...reading, direction: [0, 0.6, -0.8] }), 'De frente')
+  assert.equal(seatIncidence(seat, { ...reading, direction: [1, 0, 0] }), 'Por la derecha')
+  assert.equal(seatIncidence(seat, { ...reading, direction: [-1, 0, 0] }), 'Por la izquierda')
+  assert.equal(seatIncidence(seat, { ...reading, direction: [0, 0.6, 0.8] }), 'Por detrás')
+  assert.equal(seatIncidence(seat, { ...reading, altitude: 85 }), 'Sobre la cabeza')
 })
 
 test('los focos en automático aumentan en el crepúsculo y el control manual tiene prioridad', () => {

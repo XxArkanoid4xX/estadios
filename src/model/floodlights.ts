@@ -34,9 +34,9 @@ export function stadiumLighting(scene: Scene) {
   const ambient = new HemisphereLight(0xf5fbff, 0x849aca, 1.85)
   const wash = new HemisphereLight(0xb8d6ff, 0x425986, 0)
   const lamps = fixturePositions.map(([x, y, z], i) => {
-    const light = new SpotLight(0xe6efff, 0, 235, 0.51, 0.56, 1.3)
+    const light = new SpotLight(0xe6efff, 0, 235, i === 0 || i === 3 ? 0.56 : 0.66, 0.78, 1.3)
     light.position.set(x, y, z)
-    light.target.position.set(x * 0.14, 0, z * 0.25)
+    light.target.position.set(x * 0.22, 0, z * 0.31)
     // Two opposing towers provide shadows. The other two fill the field.
     light.castShadow = i === 0 || i === 3
     light.shadow.mapSize.setScalar(lowResolution ? 512 : 1024)
@@ -60,10 +60,10 @@ export function stadiumLighting(scene: Scene) {
     sun.color.set(enabled && reading.altitude < 18 ? '#ffd3a4' : '#fff6e9')
     sun.visible = sunUp
     ambient.intensity = enabled ? 0.19 + 1.14 * daylight : 1.85
-    wash.intensity = 0.95 * power
+    wash.intensity = 1.12 * power
     for (const lamp of lamps) {
       lamp.visible = power > 0.005
-      lamp.intensity = 430 * power
+      lamp.intensity = (lamp.castShadow ? 620 : 455) * power
       // Fixture shadow geometry only changes when the lamps are activated.
       if (power > 0.005 && lastPower <= 0.005) lamp.shadow.needsUpdate = true
     }
